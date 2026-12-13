@@ -43,22 +43,31 @@ class PhotosTable:
 
         create_query = f"""
             CREATE TABLE IF NOT EXISTS {safe_name} (
-            user_id BIGINT PRIMARY KEY,
-            status TEXT NOT NULL DEFAULT 'active',
-            photo BYTEA NOT NULL
-        );
+                user_id BIGINT PRIMARY KEY,
+                status TEXT NOT NULL DEFAULT 'active',
+                photo BYTEA NOT NULL,
+                rating DOUBLE PRECISION NOT NULL DEFAULT 1200,
+                games_count INTEGER NOT NULL DEFAULT 0
+            );
         """
         await self.connector.execute(create_query)
 
         insert_query = f"""
-        INSERT INTO {safe_name} (user_id, status, photo)
-        VALUES ($1, $2, $3)
-        ON CONFLICT (user_id) DO NOTHING;
+            INSERT INTO {safe_name} (user_id, status, photo, rating, games_count)
+            VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (user_id) DO NOTHING;
         """
 
         photos = self._iter_photo_bytes(target_rows)
         for idx, photo_bytes in enumerate(photos, start=1):
-            await self.connector.execute(insert_query, 100_000 + idx, "active", photo_bytes)
+            await self.connector.execute(
+                insert_query,
+                100_000 + idx,
+                "active",
+                photo_bytes,
+                1200.0,
+                0,
+            )
 
     async def get_pair(
         self,
